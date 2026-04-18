@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hostel Room Allocation System</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; }
+
+    /* NAV */
+    nav {
+      background: linear-gradient(135deg, #1e3a5f, #2d6a9f);
+      color: white; padding: 0 2rem; display: flex; align-items: center;
+      justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    nav h1 { padding: 1rem 0; font-size: 1.3rem; letter-spacing: 0.5px; }
+    nav .nav-links { display: flex; gap: 0.5rem; }
+    nav button {
+      background: transparent; color: white; border: 1px solid rgba(255,255,255,0.3);
+      padding: 0.5rem 1.1rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem;
+      transition: background 0.2s;
+    }
+    nav button:hover, nav button.active { background: rgba(255,255,255,0.2); }
+
+    /* LAYOUT */
+    main { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    h2 { font-size: 1.5rem; margin-bottom: 1.2rem; color: #1e3a5f; border-left: 4px solid #2d6a9f; padding-left: 0.7rem; }
+    h3 { font-size: 1.05rem; margin-bottom: 0.8rem; color: #2d3748; }
+
+    /* CARDS */
+    .card { background: white; border-radius: 12px; padding: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 1.5rem; }
+
+    /* DASHBOARD STATS */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat { background: white; border-radius: 12px; padding: 1.2rem 1rem; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+    .stat .val { font-size: 2.2rem; font-weight: 700; }
+    .stat .lbl { font-size: 0.8rem; color: #718096; margin-top: 0.3rem; }
+    .stat.blue .val { color: #2d6a9f; }
+    .stat.green .val { color: #38a169; }
+    .stat.red .val { color: #e53e3e; }
+    .stat.orange .val { color: #dd6b20; }
+
+    /* FORMS */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .form-group.full { grid-column: span 2; }
+    label { font-size: 0.85rem; font-weight: 600; color: #4a5568; }
+    input, select, textarea {
+      padding: 0.55rem 0.8rem; border: 1px solid #cbd5e0; border-radius: 7px;
+      font-size: 0.9rem; outline: none; transition: border 0.2s;
+    }
+    input:focus, select:focus { border-color: #2d6a9f; }
+    textarea { resize: vertical; min-height: 70px; }
+
+    /* BUTTONS */
+    .btn {
+      padding: 0.6rem 1.4rem; border: none; border-radius: 7px; cursor: pointer;
+      font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s;
+    }
+    .btn:hover { opacity: 0.88; }
+    .btn-primary { background: #2d6a9f; color: white; }
+    .btn-success { background: #38a169; color: white; }
+    .btn-danger  { background: #e53e3e; color: white; }
+    .btn-sm { padding: 0.35rem 0.8rem; font-size: 0.8rem; }
+
+    /* ALERT */
+    .alert { padding: 0.8rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9rem; display: none; }
+    .alert.success { background: #c6f6d5; color: #22543d; display: block; }
+    .alert.error   { background: #fed7d7; color: #742a2a; display: block; }
+    .alert.info    { background: #bee3f8; color: #2a4365; display: block; }
+
+    /* TABLE */
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { background: #edf2f7; text-align: left; padding: 0.7rem 0.9rem; color: #4a5568; font-weight: 600; }
+    td { padding: 0.65rem 0.9rem; border-bottom: 1px solid #e2e8f0; }
+    tr:hover td { background: #f7fafc; }
+    .badge {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 99px;
+      font-size: 0.75rem; font-weight: 600;
+    }
+    .badge-green { background: #c6f6d5; color: #22543d; }
+    .badge-red   { background: #fed7d7; color: #742a2a; }
+    .badge-blue  { background: #bee3f8; color: #2a4365; }
+    .badge-gray  { background: #e2e8f0; color: #4a5568; }
+
+    /* ROOM GRID */
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+    .room-card {
+      background: white; border-radius: 10px; padding: 1rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08); border-top: 4px solid #ccc;
+    }
+    .room-card.available { border-top-color: #38a169; }
+    .room-card.full { border-top-color: #e53e3e; }
+    .room-card h4 { font-size: 1rem; margin-bottom: 0.5rem; }
+    .room-card .meta { font-size: 0.8rem; color: #718096; line-height: 1.6; }
+    .room-card .occupancy { margin-top: 0.7rem; background: #f0f4f8; border-radius: 20px; height: 8px; }
+    .room-card .occupancy-bar { height: 8px; border-radius: 20px; background: #38a169; transition: width 0.3s; }
+    .room-card.full .occupancy-bar { background: #e53e3e; }
+
+    /* FILTER ROW */
+    .filter-row { display: flex; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 1rem; align-items: flex-end; }
+    .filter-row .form-group { min-width: 150px; }
+
+    /* TABS */
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.2rem; border-bottom: 2px solid #e2e8f0; }
+    .tab { padding: 0.6rem 1.2rem; cursor: pointer; font-weight: 600; font-size: 0.9rem; color: #718096; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: #2d6a9f; border-bottom-color: #2d6a9f; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-group.full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <h1>🏠 Hostel Room Allocation System</h1>
+  <div class="nav-links">
+    <button class="active" onclick="showPage('dashboard')">Dashboard</button>
+    <button onclick="showPage('students')">Students</button>
+    <button onclick="showPage('rooms')">Rooms</button>
+    <button onclick="showPage('allocate')">Allocate</button>
+    <button onclick="showPage('allocations')">Records</button>
+  </div>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <h2>📊 Dashboard</h2>
+    <div class="stats" id="stats-container">
+      <div class="stat blue"><div class="val" id="stat-rooms">-</div><div class="lbl">Total Rooms</div></div>
+      <div class="stat green"><div class="val" id="stat-available">-</div><div class="lbl">Available Rooms</div></div>
+      <div class="stat red"><div class="val" id="stat-occupied">-</div><div class="lbl">Occupied Rooms</div></div>
+      <div class="stat blue"><div class="val" id="stat-students">-</div><div class="lbl">Registered Students</div></div>
+      <div class="stat green"><div class="val" id="stat-allocated">-</div><div class="lbl">Allocated Students</div></div>
+      <div class="stat orange"><div class="val" id="stat-unallocated">-</div><div class="lbl">Pending Allocation</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Quick Links</h3>
+      <div style="display:flex; gap:0.8rem; flex-wrap:wrap; margin-top:0.5rem;">
+        <button class="btn btn-primary" onclick="showPage('students')">+ Register Student</button>
+        <button class="btn btn-success" onclick="showPage('allocate')">🏠 Allocate Room</button>
+        <button class="btn btn-primary" onclick="showPage('rooms')">View All Rooms</button>
+        <button class="btn btn-primary" onclick="showPage('allocations')">View Allocations</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENTS -->
+  <div id="page-students" class="page">
+    <h2>👤 Students</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('students','register')">Register</div>
+      <div class="tab" onclick="switchTab('students','list')">All Students</div>
+    </div>
+
+    <div id="students-register" class="tab-pane active">
+      <div class="card">
+        <h3>Register New Student</h3>
+        <div id="student-alert"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Full Name</label>
+            <input id="s-name" type="text" placeholder="e.g. Arjun Sharma">
+          </div>
+          <div class="form-group">
+            <label>Student ID</label>
+            <input id="s-id" type="text" placeholder="e.g. STU2024001">
+          </div>
+          <div class="form-group">
+            <label>Gender</label>
+            <select id="s-gender">
+              <option value="">Select</option>
+              <option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Course</label>
+            <input id="s-course" type="text" placeholder="e.g. B.Tech CSE">
+          </div>
+          <div class="form-group">
+            <label>Year</label>
+            <select id="s-year">
+              <option value="">Select Year</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Room Preferences (optional)</label>
+            <input id="s-pref" type="text" placeholder="e.g. AC room, ground floor">
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-primary" onclick="registerStudent()">Register Student</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="students-list" class="tab-pane">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+          <h3>All Students</h3>
+          <button class="btn btn-primary btn-sm" onclick="loadStudents()">Refresh</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table id="students-table">
+            <thead><tr><th>Student ID</th><th>Name</th><th>Gender</th><th>Course</th><th>Year</th><th>Room</th></tr></thead>
+            <tbody id="students-tbody"><tr><td colspan="6" style="text-align:center;color:#718096;">Loading...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROOMS -->
+  <div id="page-rooms" class="page">
+    <h2>🛏️ Rooms</h2>
+    <div class="card">
+      <h3>Filter Rooms</h3>
+      <div class="filter-row">
+        <div class="form-group">
+          <label>Type</label>
+          <select id="filter-type" onchange="loadRooms()">
+            <option value="">All</option>
+            <option value="single">Single</option>
+            <option value="double">Double</option>
+            <option value="triple">Triple</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Block</label>
+          <select id="filter-block" onchange="loadRooms()">
+            <option value="">All</option>
+            <option value="A">Block A</option>
+            <option value="B">Block B</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>AC</label>
+          <select id="filter-ac" onchange="loadRooms()">
+            <option value="">Any</option>
+            <option value="true">AC</option>
+            <option value="false">Non-AC</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select id="filter-status" onchange="loadRooms()">
+            <option value="all">All</option>
+            <option value="available">Available</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="rooms-grid" class="room-grid">Loading rooms...</div>
+  </div>
+
+  <!-- ALLOCATE -->
+  <div id="page-allocate" class="page">
+    <h2>🏠 Room Allocation</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('allocate','auto')">Auto Allocate</div>
+      <div class="tab" onclick="switchTab('allocate','manual')">Manual Allocate</div>
+      <div class="tab" onclick="switchTab('allocate','dealloc')">Deallocate</div>
+    </div>
+
+    <!-- AUTO -->
+    <div id="allocate-auto" class="tab-pane active">
+      <div class="card">
+        <h3>Auto Allocation by Preferences</h3>
+        <p style="color:#718096;font-size:0.88rem;margin-bottom:1rem;">The system will automatically find the best matching room based on your preferences.</p>
+        <div id="auto-alert"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID</label>
+            <input id="auto-sid" type="text" placeholder="e.g. STU2024001">
+          </div>
+          <div class="form-group">
+            <label>Preferred Room Type</label>
+            <select id="auto-type">
+              <option value="single">Single</option>
+              <option value="double">Double</option>
+              <option value="triple">Triple</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>AC Preference</label>
+            <select id="auto-ac">
+              <option value="false">No Preference / Non-AC</option>
+              <option value="true">AC Required</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Preferred Block</label>
+            <select id="auto-block">
+              <option value="">No Preference</option>
+              <option value="A">Block A</option>
+              <option value="B">Block B</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-success" onclick="autoAllocate()">🎯 Auto Allocate</button>
+        </div>
+        <div id="auto-result" style="margin-top:1rem;"></div>
+      </div>
+    </div>
+
+    <!-- MANUAL -->
+    <div id="allocate-manual" class="tab-pane">
+      <div class="card">
+        <h3>Manual Room Selection</h3>
+        <div id="manual-alert"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID</label>
+            <input id="manual-sid" type="text" placeholder="e.g. STU2024001">
+          </div>
+          <div class="form-group">
+            <label>Room Number</label>
+            <select id="manual-room">
+              <option value="">Select Room</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-primary" onclick="manualAllocate()">Allocate Room</button>
+          <button class="btn btn-primary btn-sm" onclick="loadAvailableRoomsDropdown()" style="margin-left:0.5rem;">Refresh Rooms</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEALLOC -->
+    <div id="allocate-dealloc" class="tab-pane">
+      <div class="card">
+        <h3>Deallocate Room</h3>
+        <div id="dealloc-alert"></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Student ID</label>
+            <input id="dealloc-sid" type="text" placeholder="e.g. STU2024001">
+          </div>
+        </div>
+        <div style="margin-top:1rem;">
+          <button class="btn btn-danger" onclick="deallocate()">Deallocate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALLOCATIONS -->
+  <div id="page-allocations" class="page">
+    <h2>📋 Allocation Records</h2>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3>Active Allocations</h3>
+        <button class="btn btn-primary btn-sm" onclick="loadAllocations()">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Student ID</th><th>Name</th><th>Room</th><th>Type</th><th>Block</th><th>AC</th><th>Allocated On</th></tr></thead>
+          <tbody id="allocations-tbody"><tr><td colspan="7" style="text-align:center;color:#718096;">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const API = 'http://localhost:5000/api';
+
+// ── PAGE NAVIGATION ────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'rooms') loadRooms();
+  if (name === 'students') loadStudents();
+  if (name === 'allocations') loadAllocations();
+  if (name === 'allocate') loadAvailableRoomsDropdown();
+}
+
+function switchTab(page, tab) {
+  const panes = document.querySelectorAll(`#page-${page} .tab-pane`);
+  const tabs  = document.querySelectorAll(`#page-${page} .tab`);
+  panes.forEach(p => p.classList.remove('active'));
+  tabs.forEach(t => t.classList.remove('active'));
+  document.getElementById(`${page}-${tab}`).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.className = `alert ${type}`;
+  el.textContent = msg;
+  setTimeout(() => { el.className = 'alert'; el.textContent = ''; }, 4000);
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const res = await fetch(`${API}/dashboard`);
+    const d = await res.json();
+    document.getElementById('stat-rooms').textContent = d.total_rooms;
+    document.getElementById('stat-available').textContent = d.available_rooms;
+    document.getElementById('stat-occupied').textContent = d.occupied_rooms;
+    document.getElementById('stat-students').textContent = d.total_students;
+    document.getElementById('stat-allocated').textContent = d.allocated_students;
+    document.getElementById('stat-unallocated').textContent = d.unallocated_students;
+  } catch(e) { console.error(e); }
+}
+
+// ── ROOMS ─────────────────────────────────────────────────────────────────────
+async function loadRooms() {
+  const type   = document.getElementById('filter-type').value;
+  const block  = document.getElementById('filter-block').value;
+  const ac     = document.getElementById('filter-ac').value;
+  const status = document.getElementById('filter-status').value;
+
+  let url = status === 'available' ? `${API}/rooms/available?` : `${API}/rooms?dummy=1&`;
+  if (type)  url += `type=${type}&`;
+  if (block) url += `block=${block}&`;
+  if (ac)    url += `ac=${ac}&`;
+
+  const grid = document.getElementById('rooms-grid');
+  grid.innerHTML = 'Loading...';
+  try {
+    let rooms = await (await fetch(url)).json();
+    if (status === 'available' && !url.includes('/rooms/available')) {
+      rooms = rooms.filter(r => r.status === 'available');
+    }
+    if (!rooms.length) { grid.innerHTML = '<p style="color:#718096;">No rooms found.</p>'; return; }
+    grid.innerHTML = rooms.map(r => `
+      <div class="room-card ${r.status}">
+        <h4>Room ${r.room_number}</h4>
+        <div class="meta">
+          Block ${r.block} | Floor ${r.floor}<br>
+          Type: <strong>${r.room_type}</strong><br>
+          AC: ${r.ac ? '✅ Yes' : '❌ No'}<br>
+          <span class="badge ${r.status === 'available' ? 'badge-green' : 'badge-red'}">${r.status}</span>
+        </div>
+        <div style="margin-top:0.5rem;font-size:0.78rem;color:#718096;">${r.occupied}/${r.capacity} occupied</div>
+        <div class="occupancy"><div class="occupancy-bar" style="width:${(r.occupied/r.capacity)*100}%"></div></div>
+      </div>
+    `).join('');
+  } catch(e) { grid.innerHTML = '<p style="color:#e53e3e;">Could not load rooms. Is the backend running?</p>'; }
+}
+
+// ── STUDENTS ──────────────────────────────────────────────────────────────────
+async function registerStudent() {
+  const payload = {
+    name: document.getElementById('s-name').value.trim(),
+    student_id: document.getElementById('s-id').value.trim(),
+    gender: document.getElementById('s-gender').value,
+    course: document.getElementById('s-course').value.trim(),
+    year: parseInt(document.getElementById('s-year').value),
+    preferences: document.getElementById('s-pref').value.trim()
+  };
+  if (!payload.name || !payload.student_id || !payload.gender || !payload.course || !payload.year)
+    return showAlert('student-alert', 'Please fill in all required fields.', 'error');
+  try {
+    const res = await fetch(`${API}/students`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) return showAlert('student-alert', data.error || 'Error registering student.', 'error');
+    showAlert('student-alert', `Student ${payload.name} registered successfully!`, 'success');
+    ['s-name','s-id','s-course','s-pref'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('s-gender').value = '';
+    document.getElementById('s-year').value = '';
+  } catch(e) { showAlert('student-alert', 'Could not connect to backend.', 'error'); }
+}
+
+async function loadStudents() {
+  const tbody = document.getElementById('students-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#718096;">Loading...</td></tr>';
+  try {
+    const students = await (await fetch(`${API}/students`)).json();
+    if (!students.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#718096;">No students registered.</td></tr>'; return; }
+    tbody.innerHTML = students.map(s => `
+      <tr>
+        <td><code>${s.student_id}</code></td>
+        <td>${s.name}</td>
+        <td>${s.gender}</td>
+        <td>${s.course}</td>
+        <td>Year ${s.year}</td>
+        <td>${s.allocated_room ? `<span class="badge badge-green">${s.allocated_room}</span>` : '<span class="badge badge-gray">Unallocated</span>'}</td>
+      </tr>
+    `).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="6">Error loading students.</td></tr>'; }
+}
+
+// ── ALLOCATIONS ───────────────────────────────────────────────────────────────
+async function autoAllocate() {
+  const sid = document.getElementById('auto-sid').value.trim();
+  if (!sid) return showAlert('auto-alert', 'Please enter a Student ID.', 'error');
+  const payload = {
+    student_id: sid,
+    room_type: document.getElementById('auto-type').value,
+    ac: document.getElementById('auto-ac').value === 'true',
+    block: document.getElementById('auto-block').value || null
+  };
+  try {
+    const res = await fetch(`${API}/allocate/auto`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const data = await res.json();
+    if (!res.ok) return showAlert('auto-alert', data.error, 'error');
+    showAlert('auto-alert', `Room ${data.room.room_number} allocated to ${data.student.name}!`, 'success');
+    document.getElementById('auto-result').innerHTML = `
+      <div class="card" style="background:#f0fff4;border:1px solid #9ae6b4;">
+        <h3 style="color:#276749;">✅ Allocation Successful</h3>
+        <p><strong>Student:</strong> ${data.student.name} (${data.student.student_id})</p>
+        <p><strong>Room:</strong> ${data.room.room_number} — ${data.room.room_type}, Block ${data.room.block}, Floor ${data.room.floor}</p>
+        <p><strong>AC:</strong> ${data.room.ac ? 'Yes' : 'No'}</p>
+      </div>`;
+    loadDashboard();
+  } catch(e) { showAlert('auto-alert', 'Could not connect to backend.', 'error'); }
+}
+
+async function loadAvailableRoomsDropdown() {
+  const sel = document.getElementById('manual-room');
+  try {
+    const rooms = await (await fetch(`${API}/rooms/available`)).json();
+    sel.innerHTML = '<option value="">Select Room</option>' + rooms.map(r =>
+      `<option value="${r.room_number}">${r.room_number} — ${r.room_type}, Block ${r.block}${r.ac?' (AC)':''} [${r.available_slots} slot(s)]</option>`
+    ).join('');
+  } catch(e) {}
+}
+
+async function manualAllocate() {
+  const sid  = document.getElementById('manual-sid').value.trim();
+  const room = document.getElementById('manual-room').value;
+  if (!sid || !room) return showAlert('manual-alert', 'Please fill in all fields.', 'error');
+  try {
+    const res = await fetch(`${API}/allocate`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student_id:sid, room_number:room}) });
+    const data = await res.json();
+    if (!res.ok) return showAlert('manual-alert', data.error, 'error');
+    showAlert('manual-alert', `Room ${room} allocated successfully!`, 'success');
+    loadAvailableRoomsDropdown();
+    loadDashboard();
+  } catch(e) { showAlert('manual-alert', 'Could not connect to backend.', 'error'); }
+}
+
+async function deallocate() {
+  const sid = document.getElementById('dealloc-sid').value.trim();
+  if (!sid) return showAlert('dealloc-alert', 'Please enter a Student ID.', 'error');
+  try {
+    const res = await fetch(`${API}/deallocate`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({student_id:sid}) });
+    const data = await res.json();
+    if (!res.ok) return showAlert('dealloc-alert', data.error, 'error');
+    showAlert('dealloc-alert', 'Room deallocated successfully!', 'success');
+    document.getElementById('dealloc-sid').value = '';
+    loadDashboard();
+  } catch(e) { showAlert('dealloc-alert', 'Could not connect to backend.', 'error'); }
+}
+
+async function loadAllocations() {
+  const tbody = document.getElementById('allocations-tbody');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#718096;">Loading...</td></tr>';
+  try {
+    const allocs = await (await fetch(`${API}/allocations`)).json();
+    if (!allocs.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#718096;">No active allocations.</td></tr>'; return; }
+    tbody.innerHTML = allocs.map(a => `
+      <tr>
+        <td><code>${a.student_id}</code></td>
+        <td>${a.student_name}</td>
+        <td><strong>${a.room_number}</strong></td>
+        <td>${a.room_type}</td>
+        <td>${a.block}</td>
+        <td>${a.ac ? '<span class="badge badge-blue">AC</span>' : '<span class="badge badge-gray">Non-AC</span>'}</td>
+        <td>${new Date(a.allocated_at).toLocaleDateString()}</td>
+      </tr>
+    `).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7">Error loading allocations.</td></tr>'; }
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>
